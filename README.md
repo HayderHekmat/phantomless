@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/HayderHekmat/phantomless/actions/workflows/ci.yml"><img src="https://github.com/HayderHekmat/phantomless/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg" alt="AGPL-3.0 License"></a>
-  <a href="#phantomless-cloud"><img src="https://img.shields.io/badge/cloud-early%20access-2563EB.svg" alt="Phantomless Cloud Early Access"></a>
+  <a href="https://tally.so/r/X5DaMe"><img src="https://img.shields.io/badge/cloud-early%20access-2563EB.svg" alt="Phantomless Cloud Early Access"></a>
 </p>
 
 <p align="center">
@@ -69,7 +69,7 @@ Open **`http://127.0.0.1:3000`** in your browser.
 
 <a id="phantomless-cloud"></a>
 
-> **Phantomless Cloud (Early Access — $19/mo):** Don't want to manage a VPS or rotating proxies? [Join the hosted waitlist ->](https://github.com/HayderHekmat/phantomless/issues/new?title=Phantomless+Cloud+Early+Access&body=What+site+or+workflow+do+you+want+to+automate+without+getting+blocked%3F) *(Zero setup, managed residential proxies, 24/7 scheduling.)*
+> **Phantomless Cloud (Early Access — $19/mo):** Don't want to manage a VPS or rotating proxies? [Join the hosted waitlist ->](https://tally.so/r/X5DaMe) *(Zero setup, managed residential proxies, 24/7 scheduling.)*
 
 ### Try the API
 
