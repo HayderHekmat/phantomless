@@ -1,6 +1,12 @@
-# Phantomless
+<p align="center">
+  <img src="assets/logo.svg" alt="Phantomless logo" width="72" height="72">
+</p>
 
-A deterministic, HTTP-first web automation and scraping runner in Rust — built as a fast, zero-slot-limit alternative to Phantombuster.
+<h1 align="center">Phantomless</h1>
+
+<p align="center">
+  A deterministic, HTTP-first web automation and scraping runner in Rust — built as a fast, zero-slot-limit alternative to Phantombuster.
+</p>
 
 - **HTTP-first, headless browser when needed:** Fetches pages over `reqwest` (rustls) by default, and falls back to local Chrome/Chromium/Edge (`--headless=new --dump-dom`) per job for JS-rendered pages.
 - **Deterministic CSS extraction:** Extract text or attributes (`selector@attr`), automatically resolving relative `href`/`src` URLs against the target URL.

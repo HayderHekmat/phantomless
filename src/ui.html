@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Phantomless — Automation Runner</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath fill='%232563EB' fill-rule='evenodd' d='M46 28h92a72 72 0 0 1 0 144H94v56H46ZM100 100a32 32 0 0 1 64 0v34l-16-12-16 12-16-12-16 12Z'/%3E%3C/svg%3E">
 <style>
   :root { color-scheme: light dark; font-family: system-ui, -apple-system, sans-serif; }
   body { max-width: 980px; margin: 2rem auto; padding: 0 1rem; line-height: 1.45; }
   header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.5rem; }
-  h1 { margin: 0; font-size: 1.4rem; }
+  h1 { margin: 0; font-size: 1.4rem; display: flex; align-items: center; gap: .5rem; }
   .pill { font-size: .8rem; padding: .2rem .6rem; border: 1px solid currentColor; border-radius: 999px; opacity: .8; }
   form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .75rem; padding: 1rem; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 8px; margin-bottom: 1.5rem; }
   label { display: flex; flex-direction: column; gap: .25rem; font-size: .85rem; }
@@ -26,7 +27,10 @@
 </head>
 <body>
 <header>
-  <h1>Phantomless</h1>
+  <h1>
+    <svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><path fill="#2563EB" fill-rule="evenodd" d="M46 28h92a72 72 0 0 1 0 144H94v56H46ZM100 100a32 32 0 0 1 64 0v34l-16-12-16 12-16-12-16 12Z"/></svg>
+    Phantomless
+  </h1>
   <span id="status-pill" class="pill">Loading…</span>
 </header>
 
