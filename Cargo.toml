@@ -2,6 +2,7 @@
 name = "phantomless"
 version = "0.1.0"
 edition = "2024"
+license = "AGPL-3.0-only"
 description = "Deterministic, HTTP-first web automation and scraping runner with scheduling UI, CSV/webhook export, and optional proxy rotation."
 
 [dependencies]
