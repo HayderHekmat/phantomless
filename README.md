@@ -10,9 +10,25 @@
 
 <p align="center">
   <a href="https://github.com/HayderHekmat/phantomless/actions/workflows/ci.yml"><img src="https://github.com/HayderHekmat/phantomless/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg" alt="AGPL-3.0 License"></a>
+  <a href="#phantomless-cloud"><img src="https://img.shields.io/badge/cloud-early%20access-2563EB.svg" alt="Phantomless Cloud Early Access"></a>
 </p>
 
-Phantomless runs scheduled and on-demand web extraction jobs without a headless browser, message queue, or external database. One compiled Rust binary serves the REST API, runs the background scheduler, stores results in embedded SQLite, and hosts a built-in dashboard.
+<p align="center">
+  <img src="assets/dashboard.png" alt="Phantomless embedded dashboard showing jobs, run history, and extracted records" width="900">
+</p>
+
+Phantomless runs scheduled and on-demand web extraction jobs without a headless browser, message queue, or external database. One compiled Rust binary serves the REST API, runs the background scheduler, stores results in embedded SQLite, and hosts the built-in dashboard.
+
+## Phantomless vs. PhantomBuster
+
+| | Phantomless (Self-Hosted) | PhantomBuster (Start) |
+| --- | --- | --- |
+| **Price** | Free (AGPL-3.0) | $69/mo ($56/mo annual) |
+| **Execution time** | Unlimited | 20 hours/month |
+| **Active slots** | Unlimited | 5 slots |
+| **Exports** | Unlimited CSV, JSON, and Webhooks | Free tier capped at 10 rows |
+| **Runtime footprint** | Single Rust binary + SQLite | Cloud headless browsers |
 
 ## Features
 
@@ -27,16 +43,26 @@ Phantomless runs scheduled and on-demand web extraction jobs without a headless 
 ### Run locally with Cargo
 
 ```bash
+git clone https://github.com/HayderHekmat/phantomless.git
+cd phantomless
 cargo run
 ```
 
 ### Run with Docker Compose
 
 ```bash
+git clone https://github.com/HayderHekmat/phantomless.git
+cd phantomless
 docker compose up --build
 ```
 
+> Note: The first `docker compose up --build` compiles the Rust binary inside Docker (typically 2 to 4 minutes). Pre-built container images via `ghcr.io/hayderhekmat/phantomless:latest` are planned next.
+
 Open **`http://127.0.0.1:3000`** in your browser.
+
+<a id="phantomless-cloud"></a>
+
+> **Phantomless Cloud (Early Access):** Want zero setup, managed residential proxies, and 24/7 cloud scheduling without running your own VPS? [Request early access ->](https://github.com/HayderHekmat/phantomless/issues/new?title=Phantomless+Cloud+Early+Access&body=Tell+us+what+you+want+to+scrape+or+automate:)
 
 ### Try the API
 
@@ -168,20 +194,23 @@ phantomless/
 ├── migrations/
 │   └── 001_init.sql
 ├── src/
-│   ├── main.rs            # Server startup, DB init, background scheduler loop
-│   ├── lib.rs             # Library exports
-│   ├── db.rs              # SQLite queries & models (Job, Run, RunResult)
+│   ├── main.rs                 # Server startup, DB init, background scheduler loop
+│   ├── lib.rs                  # Library exports
+│   ├── db.rs                   # SQLite queries & models (Job, Run, RunResult)
 │   ├── engine/
-│   │   ├── mod.rs         # Template trait & execution dispatcher
-│   │   └── http.rs        # Reqwest client builder (timeouts, custom UA, optional proxy)
+│   │   ├── mod.rs              # Template trait & execution dispatcher
+│   │   └── http.rs             # Reqwest client builder (timeouts, custom UA, optional proxy)
 │   ├── templates/
 │   │   ├── mod.rs
-│   │   └── email_finder.rs
-│   ├── export.rs          # JSON/CSV serialization + async Webhook POST delivery
-│   ├── api.rs             # Axum REST routes + embedded HTML UI route
-│   └── ui.html            # Single-file embedded dashboard
+│   │   ├── email_finder.rs     # Mailto + visible-text email extraction
+│   │   ├── css_scraper.rs      # CSS selector + @attr structured extractor
+│   │   └── company_enricher.rs # Meta, email, and social link enricher
+│   ├── export.rs               # JSON/CSV serialization + async Webhook POST delivery
+│   ├── api.rs                  # Axum REST routes + embedded HTML UI route
+│   └── ui.html                 # Single-file embedded dashboard
 └── tests/
-    └── email_finder_test.rs
+    ├── email_finder_test.rs
+    └── templates_test.rs
 ```
 
 ## Development
