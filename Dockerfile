@@ -15,7 +15,7 @@ RUN apt-get update \
 COPY --from=builder /app/target/release/phantomless /usr/local/bin/phantomless
 
 ENV BIND_ADDR=0.0.0.0:3000 \
-    DATABASE_URL=sqlite:///data/phantomless.db \
+    DATABASE_URL=sqlite:///data/phantomless.db?mode=rwc \
     RUST_LOG=phantomless=info
 
 VOLUME ["/data"]

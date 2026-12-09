@@ -6,7 +6,7 @@ services:
       - "3000:3000"
     environment:
       - BIND_ADDR=0.0.0.0:3000
-      - DATABASE_URL=sqlite:///data/phantomless.db
+      - DATABASE_URL=sqlite:///data/phantomless.db?mode=rwc
       - RUST_LOG=phantomless=info
       # Optional:
       # - PROXY_URL=http://user:pass@proxy:8080
