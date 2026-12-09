@@ -8,6 +8,10 @@
   A deterministic, HTTP-first web automation and scraping runner in Rust — built as a fast, zero-slot-limit alternative to Phantombuster.
 </p>
 
+<p align="center">
+  <a href="https://github.com/HayderHekmat/phantomless/actions/workflows/ci.yml"><img src="https://github.com/HayderHekmat/phantomless/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+</p>
+
 - **HTTP-first, headless browser when needed:** Fetches pages over `reqwest` (rustls) by default, and falls back to local Chrome/Chromium/Edge (`--headless=new --dump-dom`) per job for JS-rendered pages.
 - **Deterministic CSS extraction:** Extract text or attributes (`selector@attr`), automatically resolving relative `href`/`src` URLs against the target URL.
 - **Simple scheduling UI:** Single embedded HTML/JS page with zero build step. Add, pause, run, and delete jobs on fixed intervals.
@@ -18,6 +22,13 @@
 
 ```bash
 cargo run
+```
+
+Or with Docker:
+
+```bash
+docker build -t phantomless .
+docker run -p 3000:3000 -v phantomless-data:/data phantomless
 ```
 
 Open `http://127.0.0.1:3000`.
