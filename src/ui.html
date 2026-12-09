@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phantomless — Automation Runner</title>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, -apple-system, sans-serif; }
+  body { max-width: 980px; margin: 2rem auto; padding: 0 1rem; line-height: 1.45; }
+  header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.5rem; }
+  h1 { margin: 0; font-size: 1.4rem; }
+  .pill { font-size: .8rem; padding: .2rem .6rem; border: 1px solid currentColor; border-radius: 999px; opacity: .8; }
+  form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .75rem; padding: 1rem; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 8px; margin-bottom: 1.5rem; }
+  label { display: flex; flex-direction: column; gap: .25rem; font-size: .85rem; }
+  input, select, textarea, button { font: inherit; padding: .45rem .55rem; border-radius: 6px; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); background: transparent; color: inherit; }
+  .wide { grid-column: 1 / -1; }
+  button { cursor: pointer; font-weight: 600; }
+  button.primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { text-align: left; padding: .55rem .5rem; border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); vertical-align: top; }
+  .actions { display: flex; gap: .35rem; flex-wrap: wrap; }
+  .err { color: #dc2626; font-size: .8rem; }
+  .ok { color: #16a34a; font-size: .8rem; }
+  small { opacity: .75; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Phantomless</h1>
+  <span id="status-pill" class="pill">Loading…</span>
+</header>
+
+<form id="job-form">
+  <label>Job name
+    <input name="name" required placeholder="HN Frontpage">
+  </label>
+  <label>Target URL
+    <input name="url" type="url" required placeholder="https://news.ycombinator.com">
+  </label>
+  <label>Mode
+    <select name="mode">
+      <option value="http" selected>HTTP (fast, default)</option>
+      <option value="browser">Headless Browser (JS pages)</option>
+    </select>
+  </label>
+  <label>Interval (seconds, 0 = manual)
+    <input name="interval_secs" type="number" min="0" value="300">
+  </label>
+  <label>Item CSS selector (optional)
+    <input name="item_selector" placeholder="tr.athing">
+  </label>
+  <label>Webhook URL (optional)
+    <input name="webhook_url" type="url" placeholder="https://hooks.example.com/ingest">
+  </label>
+  <label>Max retries
+    <input name="max_retries" type="number" min="0" max="10" value="2">
+  </label>
+  <label class="wide">Fields (one per line: <code>column=css_selector</code> or <code>column=css_selector@attr</code>)
+    <textarea name="fields" rows="3" placeholder="title=.titleline > a&#10;link=.titleline > a@href"></textarea>
+  </label>
+  <div class="wide">
+    <button type="submit" class="primary">Add Job</button>
+    <span id="form-msg" role="status"></span>
+  </div>
+</form>
+
+<table>
+  <thead>
+    <tr>
+      <th>Job</th>
+      <th>Mode / Schedule</th>
+      <th>Last Run</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody id="jobs-body"></tbody>
+</table>
+
+<script>
+const $ = (s) => document.querySelector(s);
+
+function parseFields(raw) {
+  return raw.split('\n').map(l => l.trim()).filter(Boolean).map(line => {
+    const eq = line.indexOf('=');
+    if (eq < 1) throw new Error(`Invalid field line "${line}" (use name=selector or name=selector@attr)`);
+    const name = line.slice(0, eq).trim();
+    const rhs = line.slice(eq + 1).trim();
+    const at = rhs.lastIndexOf('@');
+    if (at > 0) {
+      return { name, selector: rhs.slice(0, at).trim(), attr: rhs.slice(at + 1).trim() };
+    }
+    return { name, selector: rhs, attr: null };
+  });
+}
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  if (!res.ok) throw new Error(await res.text() || res.statusText);
+  return res.status === 204 ? null : res.json();
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+async function refresh() {
+  const [status, jobs] = await Promise.all([api('/api/status'), api('/api/jobs')]);
+  $('#status-pill').textContent = status.proxy_count > 0
+    ? `Cloud proxy pool: ${status.proxy_count} proxies`
+    : 'Direct mode (set PROXY_URLS for proxy rotation)';
+
+  const tbody = $('#jobs-body');
+  if (!jobs.length) {
+    tbody.innerHTML = '<tr><td colspan="4"><small>No jobs yet. Add one above.</small></td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = jobs.map(j => {
+    const r = j.last_run;
+    const runInfo = j.running
+      ? '<small>Running…</small>'
+      : !r
+        ? '<small>Never run</small>'
+        : r.error
+          ? `<div class="err">${escapeHtml(r.error)}</div><small>${r.duration_ms}ms</small>`
+          : `<div class="ok">${r.row_count} rows (${r.duration_ms}ms)</div><small>${new Date(r.ran_at * 1000).toLocaleTimeString()}${r.webhook_delivered ? ' · webhook ok' : ''}</small>`;
+
+    const sched = j.spec.interval_secs > 0
+      ? (j.spec.enabled ? `every ${j.spec.interval_secs}s` : `paused (${j.spec.interval_secs}s)`)
+      : 'manual';
+
+    return `<tr>
+      <td><strong>${escapeHtml(j.spec.name)}</strong><br><small>${escapeHtml(j.spec.url)}</small></td>
+      <td>${escapeHtml(j.spec.mode)}<br><small>${sched}</small></td>
+      <td>${runInfo}</td>
+      <td class="actions">
+        <button onclick="runNow('${j.spec.id}')">Run</button>
+        <a href="/api/jobs/${j.spec.id}/csv"><button type="button">CSV</button></a>
+        <button onclick="toggleJob('${j.spec.id}')">${j.spec.enabled ? 'Pause' : 'Resume'}</button>
+        <button onclick="deleteJob('${j.spec.id}')">Delete</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function runNow(id) {
+  await api(`/api/jobs/${id}/run`, { method: 'POST' });
+  refresh();
+}
+async function toggleJob(id) {
+  await api(`/api/jobs/${id}/toggle`, { method: 'POST' });
+  refresh();
+}
+async function deleteJob(id) {
+  await api(`/api/jobs/${id}`, { method: 'DELETE' });
+  refresh();
+}
+
+$('#job-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = $('#form-msg');
+  msg.textContent = '';
+  try {
+    const fd = new FormData(e.target);
+    const body = {
+      name: fd.get('name').trim(),
+      url: fd.get('url').trim(),
+      mode: fd.get('mode'),
+      interval_secs: Number(fd.get('interval_secs') || 0),
+      item_selector: fd.get('item_selector').trim(),
+      webhook_url: fd.get('webhook_url').trim() || null,
+      max_retries: Number(fd.get('max_retries') || 0),
+      fields: parseFields(fd.get('fields') || ''),
+    };
+    await api('/api/jobs', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    e.target.reset();
+    refresh();
+  } catch (err) {
+    msg.className = 'err';
+    msg.textContent = err.message;
+  }
+});
+
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

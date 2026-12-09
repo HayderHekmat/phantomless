@@ -1,0 +1,15 @@
+[package]
+name = "phantomless"
+version = "0.1.0"
+edition = "2024"
+description = "Deterministic, HTTP-first web automation and scraping runner with scheduling UI, CSV/webhook export, and optional proxy rotation."
+
+[dependencies]
+anyhow = "1"
+axum = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "gzip"] }
+scraper = "0.23"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "process", "sync", "fs"] }
