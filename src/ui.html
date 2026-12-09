@@ -6,82 +6,275 @@
 <title>Phantomless — Automation Runner</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath fill='%232563EB' fill-rule='evenodd' d='M46 28h92a72 72 0 0 1 0 144H94v56H46ZM100 100a32 32 0 0 1 64 0v34l-16-12-16 12-16-12-16 12Z'/%3E%3C/svg%3E">
 <style>
-  :root { color-scheme: light dark; font-family: system-ui, -apple-system, sans-serif; }
-  body { max-width: 980px; margin: 2rem auto; padding: 0 1rem; line-height: 1.45; }
-  header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.5rem; }
-  h1 { margin: 0; font-size: 1.4rem; display: flex; align-items: center; gap: .5rem; }
-  .pill { font-size: .8rem; padding: .2rem .6rem; border: 1px solid currentColor; border-radius: 999px; opacity: .8; }
-  form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .75rem; padding: 1rem; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 8px; margin-bottom: 1.5rem; }
-  label { display: flex; flex-direction: column; gap: .25rem; font-size: .85rem; }
-  input, select, textarea, button { font: inherit; padding: .45rem .55rem; border-radius: 6px; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); background: transparent; color: inherit; }
+  :root {
+    color-scheme: light dark;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --ok-bg: #dcfce7;
+    --ok-fg: #15803d;
+    --err-bg: #fee2e2;
+    --err-fg: #b91c1c;
+    --warn-bg: #fef3c7;
+    --warn-fg: #b45309;
+    --radius: 10px;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --border: #1f2937;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --ok-bg: #052e16;
+      --ok-fg: #4ade80;
+      --err-bg: #450a0a;
+      --err-fg: #f87171;
+      --warn-bg: #451a03;
+      --warn-fg: #fbbf24;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 1.75rem 1.25rem 3rem; }
+
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;
+  }
+  .brand { display: flex; align-items: center; gap: .75rem; }
+  .brand-mark {
+    width: 38px; height: 38px; border-radius: 9px;
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .brand h1 { margin: 0; font-size: 1.25rem; letter-spacing: -.02em; line-height: 1.2; }
+  .brand p { margin: 0; font-size: .82rem; color: var(--muted); }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: .45rem;
+    font-size: .78rem; font-weight: 500; padding: .35rem .75rem;
+    border-radius: 999px; background: var(--surface); border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; }
+  .dot.direct { background: #f59e0b; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1.25rem;
+    box-shadow: 0 1px 2px rgb(0 0 0 / .04);
+  }
+  .card-head {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem;
+  }
+  .card-head h2 { margin: 0; font-size: .95rem; font-weight: 600; }
+  .presets { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
+  .presets span { font-size: .78rem; color: var(--muted); }
+
+  form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .85rem; }
+  label { display: flex; flex-direction: column; gap: .3rem; font-size: .8rem; font-weight: 500; color: var(--muted); }
+  input, select, textarea {
+    font: inherit; font-size: .88rem; color: var(--text);
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 7px; padding: .5rem .65rem; outline: none;
+    transition: border-color .15s;
+  }
+  textarea { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .82rem; resize: vertical; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
   .wide { grid-column: 1 / -1; }
-  button { cursor: pointer; font-weight: 600; }
-  button.primary { background: #2563eb; color: #fff; border-color: #2563eb; }
-  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
-  th, td { text-align: left; padding: .55rem .5rem; border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); vertical-align: top; }
+
+  .form-foot { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+  button, .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
+    font: inherit; font-size: .82rem; font-weight: 600; text-decoration: none;
+    padding: .45rem .8rem; border-radius: 7px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    transition: background .12s, border-color .12s;
+  }
+  button:hover, .btn:hover { background: var(--bg); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  button.ghost { padding: .3rem .6rem; font-size: .76rem; font-weight: 500; }
+  button.danger { color: var(--err-fg); }
+  button.danger:hover { background: var(--err-bg); border-color: var(--err-bg); }
+  button:disabled { opacity: .5; cursor: wait; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+  th {
+    text-align: left; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em;
+    color: var(--muted); padding: .5rem .6rem; border-bottom: 1px solid var(--border);
+  }
+  td { padding: .75rem .6rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  .job-title { font-weight: 600; color: var(--text); }
+  .job-url { font-size: .78rem; color: var(--muted); word-break: break-all; }
+  .badge {
+    display: inline-block; font-size: .74rem; font-weight: 600;
+    padding: .15rem .5rem; border-radius: 999px;
+  }
+  .badge.ok { background: var(--ok-bg); color: var(--ok-fg); }
+  .badge.err { background: var(--err-bg); color: var(--err-fg); }
+  .badge.warn { background: var(--warn-bg); color: var(--warn-fg); }
+  .badge.muted { background: var(--bg); color: var(--muted); border: 1px solid var(--border); }
   .actions { display: flex; gap: .35rem; flex-wrap: wrap; }
-  .err { color: #dc2626; font-size: .8rem; }
-  .ok { color: #16a34a; font-size: .8rem; }
-  small { opacity: .75; }
+  .empty { text-align: center; padding: 2rem 1rem; color: var(--muted); font-size: .88rem; }
+  .err-text { color: var(--err-fg); font-size: .82rem; }
+
+  dialog {
+    max-width: min(920px, 92vw); width: 100%; max-height: 80vh;
+    border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--surface); color: var(--text); padding: 0;
+    box-shadow: 0 20px 50px rgb(0 0 0 / .25);
+  }
+  dialog::backdrop { background: rgb(0 0 0 / .45); }
+  .modal-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: .85rem 1.1rem; border-bottom: 1px solid var(--border);
+  }
+  .modal-head h3 { margin: 0; font-size: .95rem; }
+  .modal-body { padding: 1rem 1.1rem; overflow: auto; max-height: 64vh; }
+  .modal-body table { font-size: .8rem; }
+  .modal-body td { padding: .4rem .5rem; word-break: break-word; max-width: 360px; }
 </style>
 </head>
 <body>
-<header>
-  <h1>
-    <svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><path fill="#2563EB" fill-rule="evenodd" d="M46 28h92a72 72 0 0 1 0 144H94v56H46ZM100 100a32 32 0 0 1 64 0v34l-16-12-16 12-16-12-16 12Z"/></svg>
-    Phantomless
-  </h1>
-  <span id="status-pill" class="pill">Loading…</span>
-</header>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 256 256">
+          <path fill="#2563EB" fill-rule="evenodd" d="M46 28h92a72 72 0 0 1 0 144H94v56H46ZM100 100a32 32 0 0 1 64 0v34l-16-12-16 12-16-12-16 12Z"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Phantomless</h1>
+        <p>Deterministic HTTP-first automation &amp; scraping runner</p>
+      </div>
+    </div>
+    <span id="status-pill" class="pill"><span class="dot direct"></span>Loading…</span>
+  </header>
 
-<form id="job-form">
-  <label>Job name
-    <input name="name" required placeholder="HN Frontpage">
-  </label>
-  <label>Target URL
-    <input name="url" type="url" required placeholder="https://news.ycombinator.com">
-  </label>
-  <label>Mode
-    <select name="mode">
-      <option value="http" selected>HTTP (fast, default)</option>
-      <option value="browser">Headless Browser (JS pages)</option>
-    </select>
-  </label>
-  <label>Interval (seconds, 0 = manual)
-    <input name="interval_secs" type="number" min="0" value="300">
-  </label>
-  <label>Item CSS selector (optional)
-    <input name="item_selector" placeholder="tr.athing">
-  </label>
-  <label>Webhook URL (optional)
-    <input name="webhook_url" type="url" placeholder="https://hooks.example.com/ingest">
-  </label>
-  <label>Max retries
-    <input name="max_retries" type="number" min="0" max="10" value="2">
-  </label>
-  <label class="wide">Fields (one per line: <code>column=css_selector</code> or <code>column=css_selector@attr</code>)
-    <textarea name="fields" rows="3" placeholder="title=.titleline > a&#10;link=.titleline > a@href"></textarea>
-  </label>
-  <div class="wide">
-    <button type="submit" class="primary">Add Job</button>
-    <span id="form-msg" role="status"></span>
+  <section class="card">
+    <div class="card-head">
+      <h2>New Job</h2>
+      <div class="presets">
+        <span>Presets:</span>
+        <button type="button" class="ghost" onclick="loadPreset('hn')">HN Frontpage</button>
+        <button type="button" class="ghost" onclick="loadPreset('quotes')">Quotes to Scrape</button>
+      </div>
+    </div>
+
+    <form id="job-form">
+      <label>Job name
+        <input name="name" required placeholder="HN Frontpage">
+      </label>
+      <label>Target URL
+        <input name="url" type="url" required placeholder="https://news.ycombinator.com">
+      </label>
+      <label>Mode
+        <select name="mode">
+          <option value="http" selected>HTTP (fast, default)</option>
+          <option value="browser">Headless Browser (JS pages)</option>
+        </select>
+      </label>
+      <label>Interval (seconds, 0 = manual)
+        <input name="interval_secs" type="number" min="0" value="0">
+      </label>
+      <label>Item CSS selector (optional)
+        <input name="item_selector" placeholder="tr.athing">
+      </label>
+      <label>Webhook URL (optional)
+        <input name="webhook_url" type="url" placeholder="https://hooks.example.com/ingest">
+      </label>
+      <label>Max retries
+        <input name="max_retries" type="number" min="0" max="10" value="2">
+      </label>
+      <label class="wide">Fields (one per line: <code>column=css_selector</code> or <code>column=css_selector@attr</code>)
+        <textarea name="fields" rows="3" placeholder="title=.titleline > a&#10;link=.titleline > a@href"></textarea>
+      </label>
+      <div class="wide form-foot">
+        <button type="submit" class="primary">Add Job</button>
+        <span id="form-msg" role="status" class="err-text"></span>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Jobs <span id="job-count" style="color:var(--muted);font-weight:500"></span></h2>
+      <button type="button" class="ghost" onclick="refresh()">Refresh</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Job</th>
+            <th>Mode &amp; Schedule</th>
+            <th>Last Run</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="jobs-body"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<dialog id="csv-modal">
+  <div class="modal-head">
+    <h3 id="modal-title">CSV Preview</h3>
+    <div class="actions">
+      <a id="modal-download" class="btn" href="#">Download CSV</a>
+      <button type="button" onclick="$('#csv-modal').close()">Close</button>
+    </div>
   </div>
-</form>
-
-<table>
-  <thead>
-    <tr>
-      <th>Job</th>
-      <th>Mode / Schedule</th>
-      <th>Last Run</th>
-      <th>Actions</th>
-    </tr>
-  </thead>
-  <tbody id="jobs-body"></tbody>
-</table>
+  <div class="modal-body" id="modal-body"></div>
+</dialog>
 
 <script>
 const $ = (s) => document.querySelector(s);
+
+const PRESETS = {
+  hn: {
+    name: 'HN Frontpage',
+    url: 'https://news.ycombinator.com',
+    mode: 'http',
+    interval_secs: 0,
+    item_selector: 'tr.athing',
+    fields: 'title=.titleline > a\nlink=.titleline > a@href',
+  },
+  quotes: {
+    name: 'Quotes to Scrape',
+    url: 'https://quotes.toscrape.com',
+    mode: 'http',
+    interval_secs: 0,
+    item_selector: '.quote',
+    fields: 'quote=.text\nauthor=.author',
+  },
+};
+
+function loadPreset(key) {
+  const p = PRESETS[key];
+  const f = $('#job-form');
+  f.name.value = p.name;
+  f.url.value = p.url;
+  f.mode.value = p.mode;
+  f.interval_secs.value = p.interval_secs;
+  f.item_selector.value = p.item_selector;
+  f.fields.value = p.fields;
+  $('#form-msg').textContent = '';
+}
 
 function parseFields(raw) {
   return raw.split('\n').map(l => l.trim()).filter(Boolean).map(line => {
@@ -97,60 +290,103 @@ function parseFields(raw) {
   });
 }
 
+function parseCsv(text) {
+  const rows = [];
+  let row = [], cell = '', inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') { inQuotes = false; }
+      else { cell += ch; }
+    } else if (ch === '"') { inQuotes = true; }
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (ch !== '\r') { cell += ch; }
+  }
+  if (cell.length || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
 async function api(path, opts) {
   const res = await fetch(path, opts);
   if (!res.ok) throw new Error(await res.text() || res.statusText);
   return res.status === 204 ? null : res.json();
 }
 
-function escapeHtml(s) {
+function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
 async function refresh() {
   const [status, jobs] = await Promise.all([api('/api/status'), api('/api/jobs')]);
-  $('#status-pill').textContent = status.proxy_count > 0
-    ? `Cloud proxy pool: ${status.proxy_count} proxies`
-    : 'Direct mode (set PROXY_URLS for proxy rotation)';
+  $('#status-pill').innerHTML = status.proxy_count > 0
+    ? `<span class="dot"></span>Proxy pool: ${status.proxy_count} active`
+    : `<span class="dot direct"></span>Direct mode · set PROXY_URLS for rotation`;
+  $('#job-count').textContent = jobs.length ? `(${jobs.length})` : '';
 
   const tbody = $('#jobs-body');
   if (!jobs.length) {
-    tbody.innerHTML = '<tr><td colspan="4"><small>No jobs yet. Add one above.</small></td></tr>';
+    tbody.innerHTML = '<tr><td colspan="4" class="empty">No jobs yet — pick a preset above or add your own URL.</td></tr>';
     return;
   }
 
   tbody.innerHTML = jobs.map(j => {
     const r = j.last_run;
-    const runInfo = j.running
-      ? '<small>Running…</small>'
+    const runHtml = j.running
+      ? '<span class="badge warn">Running…</span>'
       : !r
-        ? '<small>Never run</small>'
+        ? '<span class="badge muted">Never run</span>'
         : r.error
-          ? `<div class="err">${escapeHtml(r.error)}</div><small>${r.duration_ms}ms</small>`
-          : `<div class="ok">${r.row_count} rows (${r.duration_ms}ms)</div><small>${new Date(r.ran_at * 1000).toLocaleTimeString()}${r.webhook_delivered ? ' · webhook ok' : ''}</small>`;
+          ? `<span class="badge err">Error</span><div class="job-url">${esc(r.error)}</div>`
+          : `<span class="badge ok">${r.row_count} rows · ${r.duration_ms}ms</span><div class="job-url">${new Date(r.ran_at * 1000).toLocaleTimeString()}${r.webhook_delivered ? ' · webhook ok' : ''}</div>`;
 
     const sched = j.spec.interval_secs > 0
       ? (j.spec.enabled ? `every ${j.spec.interval_secs}s` : `paused (${j.spec.interval_secs}s)`)
       : 'manual';
+    const hasCsv = r && !r.error && r.row_count > 0;
 
     return `<tr>
-      <td><strong>${escapeHtml(j.spec.name)}</strong><br><small>${escapeHtml(j.spec.url)}</small></td>
-      <td>${escapeHtml(j.spec.mode)}<br><small>${sched}</small></td>
-      <td>${runInfo}</td>
-      <td class="actions">
-        <button onclick="runNow('${j.spec.id}')">Run</button>
-        <a href="/api/jobs/${j.spec.id}/csv"><button type="button">CSV</button></a>
-        <button onclick="toggleJob('${j.spec.id}')">${j.spec.enabled ? 'Pause' : 'Resume'}</button>
-        <button onclick="deleteJob('${j.spec.id}')">Delete</button>
+      <td><div class="job-title">${esc(j.spec.name)}</div><div class="job-url">${esc(j.spec.url)}</div></td>
+      <td><span class="badge muted">${esc(j.spec.mode)}</span><div class="job-url">${sched}</div></td>
+      <td>${runHtml}</td>
+      <td>
+        <div class="actions">
+          <button type="button" class="primary" onclick="runNow(this, '${j.spec.id}')">Run</button>
+          ${hasCsv ? `<button type="button" onclick="previewCsv('${j.spec.id}', '${esc(j.spec.name)}')">Preview</button><a class="btn" href="/api/jobs/${j.spec.id}/csv">CSV</a>` : ''}
+          ${j.spec.interval_secs > 0 ? `<button type="button" onclick="toggleJob('${j.spec.id}')">${j.spec.enabled ? 'Pause' : 'Resume'}</button>` : ''}
+          <button type="button" class="danger" onclick="deleteJob('${j.spec.id}')">Delete</button>
+        </div>
       </td>
     </tr>`;
   }).join('');
 }
 
-async function runNow(id) {
-  await api(`/api/jobs/${id}/run`, { method: 'POST' });
-  refresh();
+async function runNow(btn, id) {
+  btn.disabled = true;
+  btn.textContent = 'Running…';
+  try { await api(`/api/jobs/${id}/run`, { method: 'POST' }); }
+  finally { refresh(); }
 }
+
+async function previewCsv(id, name) {
+  const res = await fetch(`/api/jobs/${id}/csv`);
+  if (!res.ok) return;
+  const rows = parseCsv(await res.text());
+  const [head = [], ...body] = rows;
+  $('#modal-title').textContent = `${name} (${body.length} rows)`;
+  $('#modal-download').href = `/api/jobs/${id}/csv`;
+  $('#modal-body').innerHTML = `<table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${
+    body.slice(0, 100).map(r => `<tr>${r.map(c => {
+      const val = esc(c);
+      return c.startsWith('http://') || c.startsWith('https://')
+        ? `<td><a href="${val}" target="_blank" rel="noopener">${val}</a></td>`
+        : `<td>${val}</td>`;
+    }).join('')}</tr>`).join('')
+  }</tbody></table>`;
+  $('#csv-modal').showModal();
+}
+
 async function toggleJob(id) {
   await api(`/api/jobs/${id}/toggle`, { method: 'POST' });
   refresh();
@@ -184,7 +420,6 @@ $('#job-form').addEventListener('submit', async (e) => {
     e.target.reset();
     refresh();
   } catch (err) {
-    msg.className = 'err';
     msg.textContent = err.message;
   }
 });
