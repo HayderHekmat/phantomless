@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::str::FromStr;
 
-use chrono::{Duration, Utc};
+use jiff::{SignedDuration, Timestamp};
 use serde::{Deserialize, Serialize};
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous};
 use sqlx::{FromRow, SqlitePool};
@@ -197,12 +197,15 @@ impl Db {
 
     pub async fn create_job(&self, input: CreateJob) -> Result<Job, DbError> {
         let id = Uuid::new_v4().to_string();
-        let now = Utc::now();
-        let now_str = now.to_rfc3339();
+        let now = Timestamp::now();
+        let now_str = now.to_string();
         let config_json = serde_json::to_string(&input.config)?;
 
         let next_run_at = match (input.enabled, input.schedule_seconds) {
-            (true, Some(secs)) if secs > 0 => Some((now + Duration::seconds(secs)).to_rfc3339()),
+            (true, Some(secs)) if secs > 0 => now
+                .checked_add(SignedDuration::from_secs(secs))
+                .ok()
+                .map(|t| t.to_string()),
             _ => None,
         };
 
@@ -277,10 +280,13 @@ impl Db {
     pub async fn toggle_job(&self, id: &str) -> Result<Job, DbError> {
         let existing = self.get_job(id).await?;
         let new_enabled = !existing.enabled;
-        let now = Utc::now();
-        let now_str = now.to_rfc3339();
+        let now = Timestamp::now();
+        let now_str = now.to_string();
         let next_run_at = match (new_enabled, existing.schedule_seconds) {
-            (true, Some(secs)) if secs > 0 => Some((now + Duration::seconds(secs)).to_rfc3339()),
+            (true, Some(secs)) if secs > 0 => now
+                .checked_add(SignedDuration::from_secs(secs))
+                .ok()
+                .map(|t| t.to_string()),
             _ => None,
         };
 
@@ -339,9 +345,12 @@ impl Db {
         let Some(secs) = job.schedule_seconds.filter(|&s| s > 0) else {
             return Ok(());
         };
-        let now = Utc::now();
-        let next = (now + Duration::seconds(secs)).to_rfc3339();
-        let now_str = now.to_rfc3339();
+        let now = Timestamp::now();
+        let next = now
+            .checked_add(SignedDuration::from_secs(secs))
+            .unwrap_or(now)
+            .to_string();
+        let now_str = now.to_string();
 
         sqlx::query(
             r#"
@@ -361,7 +370,7 @@ impl Db {
 
     pub async fn create_run(&self, job_id: &str) -> Result<Run, DbError> {
         let id = Uuid::new_v4().to_string();
-        let started_at = Utc::now().to_rfc3339();
+        let started_at = Timestamp::now().to_string();
 
         sqlx::query(
             r#"
@@ -380,7 +389,7 @@ impl Db {
     }
 
     pub async fn complete_run(&self, run_id: &str, item_count: i64) -> Result<Run, DbError> {
-        let finished_at = Utc::now().to_rfc3339();
+        let finished_at = Timestamp::now().to_string();
 
         sqlx::query(
             r#"
@@ -400,7 +409,7 @@ impl Db {
     }
 
     pub async fn fail_run(&self, run_id: &str, error_msg: &str) -> Result<Run, DbError> {
-        let finished_at = Utc::now().to_rfc3339();
+        let finished_at = Timestamp::now().to_string();
 
         sqlx::query(
             r#"
@@ -488,7 +497,7 @@ impl Db {
             return Ok(());
         }
 
-        let created_at = Utc::now().to_rfc3339();
+        let created_at = Timestamp::now().to_string();
         let mut tx = self.pool.begin().await?;
 
         for item in items {

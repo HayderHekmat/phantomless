@@ -2,7 +2,7 @@ use std::env;
 use std::time::Duration;
 
 use anyhow::{Context, Result};
-use chrono::Utc;
+use jiff::Timestamp;
 use tokio::net::TcpListener;
 use tokio::sync::watch;
 use tracing::{error, info, warn};
@@ -94,7 +94,7 @@ async fn run_scheduler_loop(db: Db, engine: Engine, mut shutdown: watch::Receive
     loop {
         tokio::select! {
             _ = ticker.tick() => {
-                let now = Utc::now().to_rfc3339();
+                let now = Timestamp::now().to_string();
                 match db.due_jobs(&now).await {
                     Ok(jobs) => {
                         for job in jobs {
