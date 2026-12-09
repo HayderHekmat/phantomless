@@ -742,7 +742,7 @@
 
       <div class="field">
         <label for="job-template">Template</label>
-        <select id="job-template"></select>
+        <select id="job-template" onchange="onTemplateChange()"></select>
       </div>
 
       <div class="field">
@@ -750,10 +750,23 @@
         <textarea id="job-urls" placeholder="https://www.iana.org/contact" required></textarea>
       </div>
 
-      <label class="check-row">
-        <input id="follow-links" type="checkbox" checked />
-        <span>Follow same-origin contact and about links</span>
-      </label>
+      <div id="css-scraper-fields" style="display: none;">
+        <div class="field">
+          <label for="css-item-selector">Item CSS selector</label>
+          <input id="css-item-selector" type="text" placeholder="tr.athing" />
+        </div>
+        <div class="field">
+          <label for="css-field-map">Fields <span class="hint">(name=selector or name=selector@attr, one per line)</span></label>
+          <textarea id="css-field-map" placeholder="title=.titleline > a&#10;link=.titleline > a@href"></textarea>
+        </div>
+      </div>
+
+      <div id="crawl-fields">
+        <label class="check-row">
+          <input id="follow-links" type="checkbox" checked />
+          <span>Follow same-origin contact and about links</span>
+        </label>
+      </div>
 
       <label class="check-row">
         <input id="run-immediately" type="checkbox" checked />
@@ -761,12 +774,16 @@
       </label>
 
       <details>
-        <summary>Advanced options (schedule, crawl depth, webhook, proxy)</summary>
+        <summary>Advanced options (schedule, limits, webhook, proxy)</summary>
 
         <div class="grid-2">
-          <div class="field">
+          <div class="field" id="max-pages-wrap">
             <label for="max-pages">Max pages / domain</label>
             <input id="max-pages" type="number" min="1" max="20" value="5" />
+          </div>
+          <div class="field" id="max-items-wrap" style="display: none;">
+            <label for="max-items">Max items / URL</label>
+            <input id="max-items" type="number" min="1" max="1000" value="100" />
           </div>
           <div class="field">
             <label for="schedule-secs">Schedule (seconds)</label>
@@ -835,8 +852,46 @@
       toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
     }
 
+    function onTemplateChange() {
+      const tpl = document.getElementById('job-template').value;
+      const isCss = tpl === 'css_scraper';
+      document.getElementById('css-scraper-fields').style.display = isCss ? 'block' : 'none';
+      document.getElementById('crawl-fields').style.display = isCss ? 'none' : 'block';
+      document.getElementById('max-pages-wrap').style.display = isCss ? 'none' : 'block';
+      document.getElementById('max-items-wrap').style.display = isCss ? 'block' : 'none';
+
+      const urlsEl = document.getElementById('job-urls');
+      if (isCss) {
+        urlsEl.placeholder = 'https://news.ycombinator.com';
+      } else if (tpl === 'company_enricher') {
+        urlsEl.placeholder = 'https://www.iana.org\nhttps://www.rust-lang.org';
+      } else {
+        urlsEl.placeholder = 'https://www.iana.org/contact';
+      }
+    }
+
+    function parseCssFields(raw) {
+      const fields = {};
+      for (const line of raw.split('\n')) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        const idx = trimmed.indexOf('=');
+        if (idx <= 0) {
+          throw new Error(`Invalid field line "${trimmed}". Use name=selector or name=selector@attr.`);
+        }
+        const key = trimmed.slice(0, idx).trim();
+        const val = trimmed.slice(idx + 1).trim();
+        if (!key || !val) {
+          throw new Error(`Invalid field line "${trimmed}". Both name and selector are required.`);
+        }
+        fields[key] = val;
+      }
+      return fields;
+    }
+
     function openDrawer() {
       document.getElementById('form-msg').className = 'form-msg';
+      onTemplateChange();
       document.getElementById('drawer-backdrop').classList.add('open');
       document.getElementById('drawer').classList.add('open');
       setTimeout(() => document.getElementById('job-name').focus(), 60);
@@ -878,6 +933,7 @@
         select.innerHTML = templates
           .map(t => `<option value="${esc(t.id)}">${esc(t.name)} (${esc(t.id)})</option>`)
           .join('');
+        onTemplateChange();
       } catch (e) {
         document.getElementById('topbar-stats').textContent = 'Server unreachable';
       }
@@ -1175,15 +1231,42 @@
       const scheduleRaw = document.getElementById('schedule-secs').value.trim();
       const runNow = document.getElementById('run-immediately').checked;
 
+      const tpl = document.getElementById('job-template').value;
+      let config;
+      try {
+        if (tpl === 'css_scraper') {
+          const itemSelector = document.getElementById('css-item-selector').value.trim();
+          const fields = parseCssFields(document.getElementById('css-field-map').value);
+          config = {
+            urls,
+            item_selector: itemSelector,
+            fields,
+            max_items_per_url: Number(document.getElementById('max-items').value || 100)
+          };
+        } else if (tpl === 'company_enricher') {
+          config = {
+            urls,
+            follow_contact_links: document.getElementById('follow-links').checked,
+            max_pages_per_domain: Number(document.getElementById('max-pages').value || 3)
+          };
+        } else {
+          config = {
+            urls,
+            follow_contact_links: document.getElementById('follow-links').checked,
+            max_pages_per_domain: Number(document.getElementById('max-pages').value || 5),
+            include_mailto: true
+          };
+        }
+      } catch (err) {
+        msgEl.textContent = err.message;
+        msgEl.className = 'form-msg err';
+        return;
+      }
+
       const payload = {
         name: document.getElementById('job-name').value.trim(),
-        template: document.getElementById('job-template').value,
-        config: {
-          urls,
-          follow_contact_links: document.getElementById('follow-links').checked,
-          max_pages_per_domain: Number(document.getElementById('max-pages').value || 5),
-          include_mailto: true
-        },
+        template: tpl,
+        config,
         schedule_seconds: scheduleRaw ? Number(scheduleRaw) : null,
         webhook_url: document.getElementById('webhook-url').value.trim() || null,
         proxy_url: document.getElementById('proxy-url').value.trim() || null,

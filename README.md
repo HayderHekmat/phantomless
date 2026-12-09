@@ -18,7 +18,7 @@ Phantomless runs scheduled and on-demand web extraction jobs without a headless 
 
 - **Zero external dependencies:** Ships as a single Rust binary backed by embedded SQLite (`./data/phantomless.db`, created automatically with embedded migrations).
 - **Deterministic HTTP engine:** Uses `reqwest` with `rustls`, configurable timeouts, custom User-Agent headers, optional HTTP/SOCKS5 proxies, response size guards, and bounded exponential-backoff retries.
-- **Extensible template system:** Includes the `email_finder` template out of the box to extract deduplicated emails from `mailto:` links and page text, with optional same-origin contact page crawling.
+- **Extensible template system:** Ships with three built-in HTTP templates: `email_finder`, `css_scraper`, and `company_enricher`.
 - **Built-in scheduler and dashboard:** Run jobs manually or on a recurring interval, inspect run history, and preview extracted records at `/`.
 - **CSV, JSON, and webhook exports:** Download any run as RFC 4180 CSV or JSON, or send run results automatically via async HTTP `POST` webhooks with retries.
 
@@ -62,9 +62,11 @@ RUN_ID=$(curl -sS -X POST "http://127.0.0.1:3000/api/jobs/${JOB_ID}/run?sync=tru
 curl -sS "http://127.0.0.1:3000/api/runs/${RUN_ID}/export?format=csv"
 ```
 
-## Built-in template: `email_finder`
+## Built-in templates
 
-Configuration schema:
+### 1. `email_finder`
+
+Extracts deduplicated email addresses from `mailto:` links and visible page text, optionally following same-origin contact/about/team/legal pages.
 
 ```json
 {
@@ -75,21 +77,31 @@ Configuration schema:
 }
 ```
 
-| Field | Type | Default | Description |
-| --- | --- | --- | --- |
-| `urls` | `string[]` | *(required)* | One or more `http://` or `https://` seed URLs (max 100 per job) |
-| `follow_contact_links` | `boolean` | `true` | Follow same-origin links matching contact, about, team, imprint, legal, or support |
-| `max_pages_per_domain` | `integer` | `5` | Maximum pages fetched per seed domain (1 to 20) |
-| `include_mailto` | `boolean` | `true` | Extract addresses from `mailto:` anchor links |
+### 2. `css_scraper`
 
-Each extracted record has the following shape:
+Extracts structured rows from any HTML page using CSS selectors and optional `@attr` attribute syntax (automatically resolving relative `href`/`src` URLs).
 
 ```json
 {
-  "email": "hello@example.com",
-  "domain": "example.com",
-  "source_url": "https://example.com/contact",
-  "source_type": "mailto"
+  "urls": ["https://news.ycombinator.com"],
+  "item_selector": "tr.athing",
+  "fields": {
+    "title": ".titleline > a",
+    "link": ".titleline > a@href"
+  },
+  "max_items_per_url": 50
+}
+```
+
+### 3. `company_enricher`
+
+Fetches company homepages (and optional contact pages) to extract page title, meta description, contact emails, and LinkedIn / X / GitHub profile links.
+
+```json
+{
+  "urls": ["https://www.rust-lang.org"],
+  "follow_contact_links": true,
+  "max_pages_per_domain": 3
 }
 ```
 
