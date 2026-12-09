@@ -10,6 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/HayderHekmat/phantomless/actions/workflows/ci.yml"><img src="https://github.com/HayderHekmat/phantomless/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/HayderHekmat/phantomless/actions/workflows/security.yml"><img src="https://github.com/HayderHekmat/phantomless/actions/workflows/security.yml/badge.svg" alt="Security"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg" alt="AGPL-3.0 License"></a>
   <a href="https://tally.so/r/X5DaMe"><img src="https://img.shields.io/badge/cloud-early%20access-2563EB.svg" alt="Phantomless Cloud Early Access"></a>
 </p>
@@ -28,15 +29,18 @@ Phantomless runs scheduled and on-demand web extraction jobs without a headless 
 | **Execution time** | Unlimited | 20 hours/month |
 | **Active slots** | Unlimited | 5 slots |
 | **Exports** | Unlimited CSV, JSON, and Webhooks | Free tier capped at 10 rows |
-| **Runtime footprint** | Single Rust binary + SQLite | Cloud headless browsers |
+| **Execution speed** | Sub-second HTTP requests (no browser boot) | 5 to 15s+ browser startup per run |
+| **Memory footprint** | ~15 to 30 MB RAM (single Rust binary + SQLite) | 300 MB to 1 GB+ per headless Chromium worker |
 
 ## Features
 
-- **Zero external dependencies:** Ships as a single Rust binary backed by embedded SQLite (`./data/phantomless.db`, created automatically with embedded migrations).
-- **Deterministic HTTP engine:** Uses `reqwest` with `rustls`, configurable timeouts, custom User-Agent headers, optional HTTP/SOCKS5 proxies, response size guards, and bounded exponential-backoff retries.
+- **Fast and lightweight:** Runs directly over async HTTP (`reqwest` + `rustls`) with no headless browser overhead, using ~15 to 30 MB of RAM at rest so dozens of jobs can run comfortably on a small VPS.
+- **Zero external dependencies:** Ships as a single Rust binary backed by embedded SQLite (`./data/phantomless.db`, created automatically with embedded migrations) — no Postgres, Redis, or worker queues required.
+- **Deterministic HTTP engine:** Configurable timeouts, custom User-Agent headers, optional HTTP/SOCKS5 proxies, 5 MiB response size guards, and bounded exponential-backoff retries.
 - **Extensible template system:** Ships with three built-in HTTP templates: `email_finder`, `css_scraper`, and `company_enricher`.
 - **Built-in scheduler and dashboard:** Run jobs manually or on a recurring interval, inspect run history, and preview extracted records at `/`.
 - **CSV, JSON, and webhook exports:** Download any run as RFC 4180 CSV or JSON, or send run results automatically via async HTTP `POST` webhooks with retries.
+- **Automated security checks:** Continuously scanned with GitHub CodeQL (Rust), RustSec (`cargo audit`), GitHub Dependency Review, and Dependabot (see [SECURITY.md](SECURITY.md)).
 
 ## Quickstart
 
