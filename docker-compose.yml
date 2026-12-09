@@ -1,5 +1,6 @@
 services:
   phantomless:
+    image: ghcr.io/hayderhekmat/phantomless:latest
     build: .
     container_name: phantomless
     ports:

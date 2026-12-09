@@ -48,21 +48,28 @@ cd phantomless
 cargo run
 ```
 
+### Run with Docker (5-second pre-built image)
+
+```bash
+docker run -d --name phantomless \
+  -p 3000:3000 \
+  -v phantomless-data:/data \
+  ghcr.io/hayderhekmat/phantomless:latest
+```
+
 ### Run with Docker Compose
 
 ```bash
 git clone https://github.com/HayderHekmat/phantomless.git
 cd phantomless
-docker compose up --build
+docker compose up -d
 ```
-
-> Note: The first `docker compose up --build` compiles the Rust binary inside Docker (typically 2 to 4 minutes). Pre-built container images via `ghcr.io/hayderhekmat/phantomless:latest` are planned next.
 
 Open **`http://127.0.0.1:3000`** in your browser.
 
 <a id="phantomless-cloud"></a>
 
-> **Phantomless Cloud (Early Access):** Want zero setup, managed residential proxies, and 24/7 cloud scheduling without running your own VPS? [Request early access ->](https://github.com/HayderHekmat/phantomless/issues/new?title=Phantomless+Cloud+Early+Access&body=Tell+us+what+you+want+to+scrape+or+automate:)
+> **Phantomless Cloud (Early Access — $19/mo):** Don't want to manage a VPS or rotating proxies? [Join the hosted waitlist ->](https://github.com/HayderHekmat/phantomless/issues/new?title=Phantomless+Cloud+Early+Access&body=What+site+or+workflow+do+you+want+to+automate+without+getting+blocked%3F) *(Zero setup, managed residential proxies, 24/7 scheduling.)*
 
 ### Try the API
 
